@@ -65,7 +65,7 @@ async function loadBookmarkFolders(selectedId){
   const sel=el("bookmarkFolderSelect");
   sel.innerHTML=`<option>${i18n("loadingFolders")||"Loading..."}</option>`;
   try{
-    const resp=await new Promise(r=>chrome.runtime.sendMessage({type:"GET_ALL_FOLDERS"}, x=>r(x)));
+    const resp=await new Promise(r=>chrome.runtime.sendMessage({type:"GET_ALL_FOLDERS"}, x=>{ if(chrome.runtime.lastError){ r(undefined); return; } r(x); }));
     if(!resp||!resp.ok) throw new Error(resp?.error||"failed");
     sel.innerHTML="";
     const def=document.createElement("option"); def.value=""; def.textContent=i18n("selectFolder")||"-- Select folder --"; sel.appendChild(def);
@@ -106,7 +106,7 @@ async function saveToBookmarkIfNeeded(settings){
   }
   // Always save, including folder info
   try{
-    const resp = await new Promise(r=>chrome.runtime.sendMessage({type:"SAVE_TO_BOOKMARK", settings, folderId:settings.bookmark.folderId}, x=>r(x)));
+    const resp = await new Promise(r=>chrome.runtime.sendMessage({type:"SAVE_TO_BOOKMARK", settings, folderId:settings.bookmark.folderId}, x=>{ if(chrome.runtime.lastError){ r(undefined); return; } r(x); }));
     const statusEl=el("bookmarkStatus");
     if(resp && resp.ok){
       statusEl.textContent=i18n("savedBookmark")||"Bookmark saved"; statusEl.className="status ok";

@@ -210,24 +210,40 @@ chrome.commands.onCommand.addListener(async (command)=>{
   }catch(e){ console.error(e); }
 });
 
+// 閉じたタブへの chrome.action.* は "No tab with id" を runtime.lastError に残し、
+// コールバック内で lastError を読まないと「Unchecked runtime.lastError」として表示される。
+// Promise の try/catch だけでは防げないケースがあるため、
+// (1) 更新直前にタブの存在を確認し、(2) コールバック内で明示的に lastError を読む。
+const ignoreLastError = () => { if (chrome.runtime.lastError) return; };
+
+function tabExists(tabId){
+  return new Promise((resolve)=>{
+    try{
+      chrome.tabs.get(tabId, (tab)=>{ const err=chrome.runtime.lastError; resolve(!err && !!tab); });
+    }catch{ resolve(false); }
+  });
+}
+
 async function setScrollPercentIcon(tabId, percent){
+  if(!Number.isInteger(tabId)) return;
+  if(!(await tabExists(tabId))) return;
   try{
     const roundedPercent = Math.round(percent);
     if(roundedPercent === 100){
-      await chrome.action.setBadgeText({tabId, text:""});
-      await chrome.action.setIcon({
+      chrome.action.setBadgeText({tabId, text:""}, ignoreLastError);
+      chrome.action.setIcon({
         tabId,
         path:{
           16:"icons/icon16.png",
           48:"icons/icon48.png",
           128:"icons/icon128.png"
         }
-      });
+      }, ignoreLastError);
       return;
     }
 
-    await chrome.action.setBadgeBackgroundColor({tabId, color:"#d93025"});
-    await chrome.action.setBadgeText({tabId, text:`${roundedPercent}%`});
+    chrome.action.setBadgeBackgroundColor({tabId, color:"#d93025"}, ignoreLastError);
+    chrome.action.setBadgeText({tabId, text:`${roundedPercent}%`}, ignoreLastError);
   }catch(error){
     console.warn("[Web Page Scroller] Could not update scroll amount icon", error);
   }
